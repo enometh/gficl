@@ -36,7 +36,11 @@
 	(alexandria:copy-hash-table (slot-value (render-input *state*) 'key-state)))
   (setf (slot-value (render-prev-input *state*) 'mouse-state)
 	(alexandria:copy-hash-table (slot-value (render-input *state*) 'mouse-state)))
-  ;;(setf (slot-value (render-input *state*) 'modifier-state) nil)
+  (setf (slot-value (render-prev-input *state*) 'modifier-state)
+	(slot-value (render-input *state*) 'modifier-state))
+  (setf (slot-value (render-prev-input *state*) 'scroll-state)
+	(slot-value (render-input *state*) 'scroll-state))
+  (setf (slot-value (render-input *state*) 'modifier-state) nil)
   (setf (slot-value (render-input *state*) 'scroll-state) nil))
 
 (defclass input-state ()
@@ -46,34 +50,18 @@
    (scroll-state :initform nil))
   (:documentation "store previous frame's pressed keys."))
 
-(defun %update-modifier-state (input-state key-or-button action mod-keys)
-  "Actually we don't use mod-keys at all. We only track press and release
-events of a set of keys. def-key-callback and
-def-mouse-button-callback only give us mod-keys with the release
-event."
-  (flet ((key-to-mod (k)
-	   (case k
-	     ((:left-shift :right-shift) :shift)
-	     ((:left-alt :right-alt) :alt)
-	     ((:left-control :right-control) :control)
-	     ((:left-super :right-super) :super))))
-    (let ((k (key-to-mod key-or-button)))
-      (when k
-	(ecase action
-	  (:press (pushnew k (slot-value input-state 'modifier-state)))
-	  (:release (setf (slot-value input-state 'modifier-state)
-			  (delete k (slot-value input-state 'modifier-state))))
-	  (:repeat t))))))
-
+(defun %update-modifier-state (input-state mod-keys)
+  (dolist (key mod-keys)
+    (pushnew key (slot-value input-state 'modifier-state))))
 
 (defgeneric update-key-state (state key action mod-keys)
   (:documentation "handle a key input state change."))
 
 (defmethod update-key-state ((state input-state) key action mod-keys)
+  (%update-modifier-state state mod-keys)
   (case action
 	(:press (setf (gethash key (slot-value state 'key-state)) t))
-	(:release (remhash key (slot-value state 'key-state))))
-  (%update-modifier-state state key action mod-keys))
+	(:release (remhash key (slot-value state 'key-state)))))
 
 (defgeneric update-mouse-pos (state x y)
   (:documentation "handle a mouse position change"))
@@ -87,11 +75,11 @@ event."
   (:documentation "handle a mouse button state change."))
 
 (defmethod update-mouse-buttons ((state input-state) button action mod-keys)
+  (%update-modifier-state state mod-keys)
   (with-slots (mouse-state) state
     (case action
 	  (:press (setf (gethash button mouse-state) t))
-	  (:release (remhash button mouse-state))))
-  (%update-modifier-state state button action mod-keys))
+	  (:release (remhash button mouse-state)))))
 
 (defgeneric update-scroll (state x y))
 
