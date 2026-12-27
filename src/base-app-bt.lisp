@@ -114,8 +114,8 @@
 
 ;; ad-hoc mailbox implementation (after lem-project/lem-mailbox)
 (defstruct (mailbox (:copier nil))
-  (lock (bt:make-recursive-lock "Mailbox lock") :type 'bt:lock)
-  (semaphore (bt:make-semaphore :name "Mailbox sem") :type 'bt:semaphore)
+  (lock (bt:make-recursive-lock "Mailbox lock") :type bt:lock)
+  (semaphore (bt:make-semaphore :name "Mailbox sem") :type bt:semaphore)
   (queue nil :type list))
 
 (defun mailbox-send-message (mailbox message)
